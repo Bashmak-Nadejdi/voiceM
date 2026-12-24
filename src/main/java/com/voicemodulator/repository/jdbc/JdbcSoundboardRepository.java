@@ -4,8 +4,10 @@ import com.voicemodulator.exception.EntityNotFoundException;
 import com.voicemodulator.model.SoundboardItem;
 import com.voicemodulator.repository.SoundboardRepository;
 import com.voicemodulator.repository.db.JdbcHelper;
-import com.voicemodulator.repository.db.RowMapper;
+import com.voicemodulator.security.FieldCipher;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -16,12 +18,14 @@ public class JdbcSoundboardRepository extends AbstractJdbcRepository implements 
     private static final String COLUMNS = "id, profile_id, name, file_path, hotkey, volume, play_count, "
             + "last_played_at, sort_order, created_at";
 
-    private static final RowMapper<SoundboardItem> MAPPER = rs -> {
+    private final FieldCipher cipher;
+
+    private SoundboardItem map(ResultSet rs) throws SQLException {
         SoundboardItem i = new SoundboardItem();
         i.setId(rs.getLong("id"));
         i.setProfileId(rs.getLong("profile_id"));
         i.setName(rs.getString("name"));
-        i.setFilePath(rs.getString("file_path"));
+        i.setFilePath(cipher.decrypt(rs.getString("file_path")));
         i.setHotkey(rs.getString("hotkey"));
         i.setVolume(rs.getDouble("volume"));
         i.setPlayCount(rs.getInt("play_count"));
@@ -29,14 +33,15 @@ public class JdbcSoundboardRepository extends AbstractJdbcRepository implements 
         i.setSortOrder(rs.getInt("sort_order"));
         i.setCreatedAt(JdbcHelper.getInstant(rs, "created_at"));
         return i;
-    };
-
-    public JdbcSoundboardRepository(JdbcHelper jdbc) {
-        this(jdbc, Clock.systemUTC());
     }
 
-    public JdbcSoundboardRepository(JdbcHelper jdbc, Clock clock) {
+    public JdbcSoundboardRepository(JdbcHelper jdbc, FieldCipher cipher) {
+        this(jdbc, cipher, Clock.systemUTC());
+    }
+
+    public JdbcSoundboardRepository(JdbcHelper jdbc, FieldCipher cipher, Clock clock) {
         super(jdbc, clock);
+        this.cipher = cipher;
     }
 
     @Override
@@ -48,7 +53,7 @@ public class JdbcSoundboardRepository extends AbstractJdbcRepository implements 
                         last_played_at, sort_order, created_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                    i.getProfileId(), i.getName(), i.getFilePath(), i.getHotkey(), i.getVolume(),
+                    i.getProfileId(), i.getName(), cipher.encrypt(i.getFilePath()), i.getHotkey(), i.getVolume(),
                     i.getPlayCount(), i.getLastPlayedAt(), i.getSortOrder(), created);
             i.setId(id);
             i.setCreatedAt(created);
@@ -60,7 +65,7 @@ public class JdbcSoundboardRepository extends AbstractJdbcRepository implements 
                         sort_order = ?
                     WHERE id = ?
                     """,
-                    i.getProfileId(), i.getName(), i.getFilePath(), i.getHotkey(), i.getVolume(),
+                    i.getProfileId(), i.getName(), cipher.encrypt(i.getFilePath()), i.getHotkey(), i.getVolume(),
                     i.getSortOrder(), i.getId());
             if (rows == 0) {
                 throw new EntityNotFoundException("SoundboardItem", i.getId());
@@ -71,25 +76,25 @@ public class JdbcSoundboardRepository extends AbstractJdbcRepository implements 
 
     @Override
     public Optional<SoundboardItem> findById(long id) {
-        return jdbc.queryOne("SELECT " + COLUMNS + " FROM soundboard_items WHERE id = ?", MAPPER, id);
+        return jdbc.queryOne("SELECT " + COLUMNS + " FROM soundboard_items WHERE id = ?", this::map, id);
     }
 
     @Override
     public List<SoundboardItem> findByProfile(long profileId) {
         return jdbc.query("SELECT " + COLUMNS + " FROM soundboard_items WHERE profile_id = ? "
-                + "ORDER BY sort_order, id", MAPPER, profileId);
+                + "ORDER BY sort_order, id", this::map, profileId);
     }
 
     @Override
     public Optional<SoundboardItem> findByHotkey(long profileId, String hotkey) {
         return jdbc.queryOne("SELECT " + COLUMNS + " FROM soundboard_items WHERE profile_id = ? AND hotkey = ?",
-                MAPPER, profileId, hotkey);
+                this::map, profileId, hotkey);
     }
 
     @Override
     public List<SoundboardItem> findMostPlayed(long profileId, int limit) {
         return jdbc.query("SELECT " + COLUMNS + " FROM soundboard_items WHERE profile_id = ? AND play_count > 0 "
-                + "ORDER BY play_count DESC, last_played_at DESC, id LIMIT ?", MAPPER, profileId, limit);
+                + "ORDER BY play_count DESC, last_played_at DESC, id LIMIT ?", this::map, profileId, limit);
     }
 
     @Override

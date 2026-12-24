@@ -28,7 +28,8 @@ public class SchemaInitializer {
             new Migration(1, "V1__initial_schema.sql"),
             new Migration(2, "V2__tone_and_modulation_effects.sql"),
             new Migration(3, "V3__voice_character.sql"),
-            new Migration(4, "V4__harmony_flanger_line_noise.sql")
+            new Migration(4, "V4__harmony_flanger_line_noise.sql"),
+            new Migration(5, "V5__account.sql")
     );
 
     static final String SEED_PRESETS_SCRIPT = "seed_default_presets.sql";

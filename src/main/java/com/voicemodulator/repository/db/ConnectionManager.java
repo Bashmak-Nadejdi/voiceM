@@ -13,6 +13,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.function.Supplier;
 
@@ -131,16 +132,21 @@ public class ConnectionManager implements TransactionManager {
         }
     }
 
-    private void ensureSqliteDirectoryExists() {
+    /** The SQLite database file, or empty for an in-memory or URI-style database. */
+    public Optional<Path> databaseFile() {
         String path = url.substring(DatabaseDialect.SQLITE.urlPrefix().length());
         if (path.isBlank() || path.startsWith(":memory:") || path.startsWith("file:")) {
-            return; // in-memory or URI form: nothing to create
+            return Optional.empty();
         }
         int query = path.indexOf('?');
         if (query >= 0) {
             path = path.substring(0, query);
         }
-        Path parent = Path.of(path).toAbsolutePath().getParent();
+        return Optional.of(Path.of(path).toAbsolutePath().normalize());
+    }
+
+    private void ensureSqliteDirectoryExists() {
+        Path parent = databaseFile().map(Path::getParent).orElse(null);
         if (parent != null && !Files.isDirectory(parent)) {
             try {
                 Files.createDirectories(parent);

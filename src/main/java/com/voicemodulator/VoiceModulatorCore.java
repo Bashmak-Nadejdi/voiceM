@@ -10,7 +10,11 @@ import com.voicemodulator.audio.VoiceEngine;
 import com.voicemodulator.audio.VoiceRecorder;
 import com.voicemodulator.audio.dsp.PresetEffectMapper;
 import com.voicemodulator.config.AppConfig;
+import com.voicemodulator.report.ReportService;
+import com.voicemodulator.report.SoundUsageRepository;
 import com.voicemodulator.repository.Database;
+import com.voicemodulator.repository.db.JdbcHelper;
+import com.voicemodulator.security.FieldCipher;
 import com.voicemodulator.service.AppEvents;
 import com.voicemodulator.service.AudioService;
 import com.voicemodulator.service.ProfileService;
@@ -20,7 +24,7 @@ import com.voicemodulator.service.VoiceCatalogService;
 
 /**
  * Composition root: wires database, services and audio together.
- * The future JavaFX UI (and the console runner) only needs this class.
+ * The JavaFX UI starts it after login; the console runner uses it without an account.
  * <pre>{@code
  * try (VoiceModulatorCore core = VoiceModulatorCore.start(AppConfig.load())) {
  *     core.audio().startVoiceChanger();
@@ -36,10 +40,11 @@ public final class VoiceModulatorCore implements AutoCloseable {
     private final SoundboardService soundboard;
     private final AudioService audio;
     private final VoiceCheckService voiceCheck;
+    private final ReportService reports;
 
-    private VoiceModulatorCore(AppConfig config, AudioDevices devices, VoiceEngine engine, SoundPlayer player,
+    private VoiceModulatorCore(AppConfig config, FieldCipher cipher, AudioDevices devices, VoiceEngine engine, SoundPlayer player,
                                VoiceRecorder recorder) {
-        this.database = Database.open(config);
+        this.database = Database.open(config, cipher);
         this.events = new AppEvents();
         this.profiles = new ProfileService(database.profiles(), database.settings(), database.soundboard(),
                 database.connections(), events);
@@ -47,6 +52,7 @@ public final class VoiceModulatorCore implements AutoCloseable {
                 database.connections(), events);
         this.soundboard = new SoundboardService(database.soundboard(), database.profiles(), database.settings(),
                 database.connections());
+        this.reports = new ReportService(new SoundUsageRepository(new JdbcHelper(database.connections())));
         PresetEffectMapper effects = PresetEffectMapper.withDefaults();
         this.audio = new AudioService(profiles, voiceCatalog, soundboard, devices, engine, player, effects);
         this.voiceCheck = new VoiceCheckService(profiles, voiceCatalog, audio, recorder, effects);
@@ -54,10 +60,15 @@ public final class VoiceModulatorCore implements AutoCloseable {
         profiles.ensureActiveProfile();
     }
 
-    /** Production wiring with the Java Sound implementations. */
+    /** Java Sound wiring for a database without an account (console smoke test). */
     public static VoiceModulatorCore start(AppConfig config) {
+        return start(config, FieldCipher.NONE);
+    }
+
+    /** Production wiring: started after login with the cipher of the session. */
+    public static VoiceModulatorCore start(AppConfig config, FieldCipher cipher) {
         JavaSoundDevices devices = new JavaSoundDevices();
-        return new VoiceModulatorCore(config, devices, new JavaSoundVoiceEngine(devices), new JavaSoundPlayer(devices),
+        return new VoiceModulatorCore(config, cipher, devices, new JavaSoundVoiceEngine(devices), new JavaSoundPlayer(devices),
                 new JavaSoundRecorder(devices));
     }
 
@@ -70,7 +81,7 @@ public final class VoiceModulatorCore implements AutoCloseable {
     /** Custom wiring including the voice-check recorder. */
     public static VoiceModulatorCore create(AppConfig config, AudioDevices devices, VoiceEngine engine,
                                            SoundPlayer player, VoiceRecorder recorder) {
-        return new VoiceModulatorCore(config, devices, engine, player, recorder);
+        return new VoiceModulatorCore(config, FieldCipher.NONE, devices, engine, player, recorder);
     }
 
     public Database database() {
@@ -99,6 +110,10 @@ public final class VoiceModulatorCore implements AutoCloseable {
 
     public VoiceCheckService voiceCheck() {
         return voiceCheck;
+    }
+
+    public ReportService reports() {
+        return reports;
     }
 
     @Override

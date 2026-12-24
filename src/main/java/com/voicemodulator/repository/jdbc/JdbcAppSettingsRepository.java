@@ -3,8 +3,10 @@ package com.voicemodulator.repository.jdbc;
 import com.voicemodulator.model.AppSettings;
 import com.voicemodulator.repository.AppSettingsRepository;
 import com.voicemodulator.repository.db.JdbcHelper;
-import com.voicemodulator.repository.db.RowMapper;
+import com.voicemodulator.security.FieldCipher;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -13,11 +15,19 @@ public class JdbcAppSettingsRepository implements AppSettingsRepository {
     private static final String COLUMNS = "profile_id, input_device_name, output_device_name, master_volume, "
             + "soundboard_volume, voice_changer_enabled, monitor_enabled, sample_rate, buffer_size, push_to_talk_hotkey";
 
-    private static final RowMapper<AppSettings> MAPPER = rs -> {
+    private final JdbcHelper jdbc;
+    private final FieldCipher cipher;
+
+    public JdbcAppSettingsRepository(JdbcHelper jdbc, FieldCipher cipher) {
+        this.jdbc = jdbc;
+        this.cipher = cipher;
+    }
+
+    private AppSettings map(ResultSet rs) throws SQLException {
         AppSettings s = new AppSettings();
         s.setProfileId(rs.getLong("profile_id"));
-        s.setInputDeviceName(rs.getString("input_device_name"));
-        s.setOutputDeviceName(rs.getString("output_device_name"));
+        s.setInputDeviceName(cipher.decrypt(rs.getString("input_device_name")));
+        s.setOutputDeviceName(cipher.decrypt(rs.getString("output_device_name")));
         s.setMasterVolume(rs.getDouble("master_volume"));
         s.setSoundboardVolume(rs.getDouble("soundboard_volume"));
         s.setVoiceChangerEnabled(JdbcHelper.getBool(rs, "voice_changer_enabled"));
@@ -26,17 +36,11 @@ public class JdbcAppSettingsRepository implements AppSettingsRepository {
         s.setBufferSize(rs.getInt("buffer_size"));
         s.setPushToTalkHotkey(rs.getString("push_to_talk_hotkey"));
         return s;
-    };
-
-    private final JdbcHelper jdbc;
-
-    public JdbcAppSettingsRepository(JdbcHelper jdbc) {
-        this.jdbc = jdbc;
     }
 
     @Override
     public Optional<AppSettings> findByProfileId(long profileId) {
-        return jdbc.queryOne("SELECT " + COLUMNS + " FROM app_settings WHERE profile_id = ?", MAPPER, profileId);
+        return jdbc.queryOne("SELECT " + COLUMNS + " FROM app_settings WHERE profile_id = ?", this::map, profileId);
     }
 
     @Override
@@ -59,7 +63,8 @@ public class JdbcAppSettingsRepository implements AppSettingsRepository {
                     buffer_size = excluded.buffer_size,
                     push_to_talk_hotkey = excluded.push_to_talk_hotkey
                 """,
-                s.getProfileId(), s.getInputDeviceName(), s.getOutputDeviceName(), s.getMasterVolume(),
+                s.getProfileId(), cipher.encrypt(s.getInputDeviceName()), cipher.encrypt(s.getOutputDeviceName()),
+                s.getMasterVolume(),
                 s.getSoundboardVolume(), s.isVoiceChangerEnabled(), s.isMonitorEnabled(),
                 (double) s.getSampleRate(), s.getBufferSize(), s.getPushToTalkHotkey());
         return s;

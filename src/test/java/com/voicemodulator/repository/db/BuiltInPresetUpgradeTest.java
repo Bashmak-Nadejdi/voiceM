@@ -45,7 +45,7 @@ class BuiltInPresetUpgradeTest {
 
         Database db = TestSupport.openDatabase(dir);
 
-        assertEquals(4, new SchemaInitializer(db.connections(), false).currentVersion());
+        assertEquals(SchemaInitializer.latestVersion(), new SchemaInitializer(db.connections(), false).currentVersion());
         assertEquals(CATALOG_SIZE, db.presets().countBuiltIn(), "missing built-ins are added, retired ones removed");
         VoicePreset robot = db.presets().findById(42).orElseThrow();
         assertEquals("Пират", robot.getName(), "existing built-in keeps its id (profiles may point at it)");
