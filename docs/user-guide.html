@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Voice Modulator User Guide</title>
+<style>
+@page { size: A4; margin: 18mm 18mm 16mm; }
+body { font: 11pt/1.5 "Segoe UI", sans-serif; color: #1d2229; margin: 0; }
+section { break-after: page; } section:last-child { break-after: auto; }
+h1 { font-size: 30pt; margin: 0 0 4mm; line-height: 1.15; } h2 { font-size: 18pt; margin: 0 0 4mm; } h3 { font-size: 12.5pt; margin: 5mm 0 1.5mm; }
+p { margin: 0 0 3mm; } li { margin-bottom: 1.2mm; } ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
+img { display: block; margin: 3mm auto 1.5mm; max-width: 100%; border-radius: 5px; }
+.full { width: 100%; } .card { width: 100%; height: 88mm; object-fit: cover; } .half { width: 78%; } .menu { width: 48mm; }
+figcaption { text-align: center; color: #5b6470; font-size: 9.5pt; margin-bottom: 4mm; } figure { margin: 0; break-inside: avoid; }
+.note { background: #eef3fc; border-radius: 5px; padding: 3mm 4mm; margin: 3mm 0; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; font-size: 10.5pt; } td, th { text-align: left; vertical-align: top; padding: 2mm 3mm 2mm 0; border-bottom: 1px solid #d8dde4; }
+</style></head><body>
+
+<section>
+<h1>Voice Modulator</h1>
+<p>User guide, version 1.0.0</p>
+<figure><img class="full" src="images/03-main-window.png"><figcaption>The main window</figcaption></figure>
+<p>Voice Modulator changes your voice while you speak and plays short sounds at the press of a button or key. It can send the result to Discord or a game. Your data stays on your computer, in a database protected by your password.</p>
+<p>The interface is in Russian. This guide gives every button name as it appears on the screen, with a translation.</p>
+<h3>Contents</h3>
+<ol><li>Installation and first start</li><li>Login and lockout</li><li>Voices</li><li>Sounds</li><li>Report</li><li>Backup and restore</li><li>Settings, Discord and problems</li></ol>
+</section>
+
+<section>
+<h2>1. Installation and first start</h2>
+<p>You need 64-bit Windows 10 or 11. Java is included in the installer, so nothing else has to be installed.</p>
+<ol><li>Download <b>VoiceModulator-1.0.0.exe</b> from the Releases page: github.com/Bashmak-Nadejdi/voiceM/releases</li>
+<li>Run the file. Windows may show a SmartScreen warning because the installer has no paid code signature. Choose "More info", then "Run anyway".</li>
+<li>Choose a folder and finish the installation.</li><li>Open <b>VoiceModulator</b> from the Start menu.</li></ol>
+<h3>Create your account</h3>
+<figure><img class="card" src="images/01-create-account.png"><figcaption>«Создайте аккаунт»: create an account</figcaption></figure>
+<p>Enter a name («Имя»), a password («Пароль») and the same password again («Пароль ещё раз»), then press «Создать и войти» (create and log in).</p>
+<ul><li>The name has 3 to 30 letters, digits, dots, hyphens or underscores.</li><li>The password has at least 8 characters, with a letter and a digit.</li></ul>
+<div class="note"><b>Remember the password.</b> Your data is encrypted with it. It is not stored anywhere, so nobody can recover it.</div>
+</section>
+
+<section>
+<h2>2. Login and lockout</h2>
+<p>The login screen appears every time the program starts. Enter your name and password and press «Войти» (log in). To leave, open the menu with your name at the top right and choose «Выйти из аккаунта» (log out).</p>
+<figure><img class="card" src="images/08-locked.png"><figcaption>After five wrong attempts the login is locked and the time left is shown</figcaption></figure>
+<p>After each mistake the program shows how many attempts are left. The fifth mistake locks the login for 5 minutes. Restarting the program does not remove the lock.</p>
+<h3>If something is wrong with a new account</h3>
+<figure><img class="card" src="images/02-validation.png"><figcaption>The reason is shown in red above the button</figcaption></figure>
+</section>
+
+<section>
+<h2>3. Voices</h2>
+<p>The left column lists the voices. Click one to make it active. It applies at once, even while you are speaking.</p>
+<table><tr><th>What you want</th><th>What to do</th></tr>
+<tr><td>Turn the voice changer on or off</td><td>Press the round microphone button («ВЫКЛ» means off)</td></tr>
+<tr><td>Find a voice</td><td>Type in «Найти голос…» or choose a category. The star button shows favourites only</td></tr>
+<tr><td>Hear how you sound</td><td>Press «Записать» (record), speak for up to 5 seconds, then listen with the effect («С эффектом») or without it («Оригинал»)</td></tr>
+<tr><td>Create a voice</td><td>Press «+ Новый», set the name and effects, and save</td></tr>
+<tr><td>Start from an existing voice</td><td>Select it and press «Копия» (copy)</td></tr>
+<tr><td>Change or delete your voice</td><td>Press «Изменить» (edit) or «Удалить» (delete). Built-in voices cannot be changed, so copy them first</td></tr>
+<tr><td>Speak normally</td><td>Press «Без эффекта» (no effect)</td></tr></table>
+<h3>Profiles</h3>
+<p>A profile has its own voices, sounds and settings, for example one for games and one for work. Switch profiles in the list «Профиль» at the top. The «…» button next to it creates, renames and deletes profiles.</p>
+<h2 style="margin-top:9mm">4. Sounds</h2>
+<ol><li>Press «+ Звук» (add sound) or drag files from Explorer onto the right column.</li><li>Click a sound to play it.</li><li>Right-click it to rename it, set a hotkey, change the volume or remove it from the list.</li></ol>
+<p>Supported formats: MP3, WAV, OGG, FLAC, AIFF and AU. Hotkeys work while the program window is active. «Остановить все звуки» stops everything that is playing. Removing a sound from the list does not delete the file.</p>
+</section>
+
+<section>
+<h2>5. Report</h2>
+<p>Open the menu with your name at the top right and choose «Отчёт по звукам…» (sound report).</p>
+<figure><img class="menu" src="images/04-account-menu.png"><figcaption>Account menu: report, save backup, restore, log out</figcaption></figure>
+<figure><img class="half" src="images/05-report.png"><figcaption>The most used sounds come first</figcaption></figure>
+<p>The table shows each sound, its profile, hotkey, the number of plays and the time it was last played. Choose a profile at the top right to see only its sounds. «Сохранить в CSV…» saves the table to a file that opens in Excel.</p>
+</section>
+
+<section>
+<h2>6. Backup and restore</h2>
+<h3>Save a backup</h3>
+<ol><li>Open the menu with your name and choose «Сохранить копию базы…».</li><li>Choose a folder and a name. The file ends with <b>.vmbackup</b>.</li></ol>
+<p>The backup contains the account, voices, settings and the list of sounds. The sound files themselves are not included. Encrypted data stays encrypted in the backup.</p>
+<h3>Restore</h3>
+<ol><li>Choose «Восстановить из копии…» in the same menu and select the file.</li><li>Confirm. The program checks the file first and rejects a damaged or foreign one without changing your data.</li><li>Log in with the password that was valid when the backup was made.</li></ol>
+<figure><img class="card" src="images/09-restored.png"><figcaption>After a restore the program asks you to log in again</figcaption></figure>
+<p>On a new computer, use «Восстановить из резервной копии…» on the account creation screen. The replaced database is kept in the folder <b>.voice-modulator</b> in your user folder, under a name that starts with <b>before-restore</b>.</p>
+</section>
+
+<section>
+<h2>7. Settings, Discord and problems</h2>
+<figure><img class="half" src="images/06-settings.png"><figcaption>Settings open with the gear button</figcaption></figure>
+<p>Choose the microphone («Микрофон») and the output («Вывод звука»). A smaller buffer («Буфер») shortens the delay but can cause clicks.</p>
+<h3>Discord</h3>
+<ol><li>Install the free VB-CABLE driver from vb-audio.com/Cable and restart the computer.</li><li>Press «Режим Discord» (Discord mode) in the program.</li><li>In Discord, choose <b>CABLE Output</b> as the input device.</li></ol>
+<h3>Problems</h3>
+<table><tr><th>Problem</th><th>Solution</th></tr>
+<tr><td>Nobody hears me</td><td>Check the microphone in the settings and allow desktop apps to use it: Windows Settings, Privacy, Microphone</td></tr>
+<tr><td>I hear an echo or whistling</td><td>Use headphones instead of speakers</td></tr>
+<tr><td>A sound does not play</td><td>The file was moved or deleted. Add it again</td></tr>
+<tr><td>An M4A, AAC or WMA file is refused</td><td>Convert it to MP3 first</td></tr>
+<tr><td>I forgot the password</td><td>It cannot be recovered. A backup helps only if you remember the password it was made with</td></tr></table>
+</section>
+</body></html>
