@@ -396,3 +396,33 @@
     -fx-border-color: -vm-accent;
     -fx-border-style: dashed;
 }
+
+/* ---- login ---- */
+.auth-card {
+    -fx-background-color: -vm-panel;
+    -fx-background-radius: 12;
+    -fx-border-color: -vm-line;
+    -fx-border-radius: 12;
+    -fx-padding: 28 32 24 32;
+}
+.auth-title { -fx-font-size: 20px; -fx-font-weight: bold; -fx-padding: 8 0 4 0; }
+.auth-error { -fx-text-fill: #ff8a8e; -fx-font-size: 12px; }
+.auth-card .button.accent { -fx-padding: 9 14 9 14; }
+.hyperlink { -fx-text-fill: -vm-accent-hover; -fx-border-color: transparent; -fx-font-size: 12px; }
+
+/* ---- report table ---- */
+.table-view {
+    -fx-background-color: -vm-bg;
+    -fx-border-color: -vm-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-table-cell-border-color: transparent;
+}
+.table-view .column-header-background, .table-view .column-header, .table-view .filler {
+    -fx-background-color: -vm-raised;
+    -fx-border-color: transparent;
+}
+.table-view .column-header .label { -fx-text-fill: -vm-muted; -fx-font-size: 12px; }
+.table-row-cell { -fx-background-color: transparent; -fx-border-color: transparent transparent -vm-line transparent; }
+.table-row-cell:filled:hover, .table-row-cell:filled:selected { -fx-background-color: -vm-hover; }
+.table-row-cell .table-cell { -fx-text-fill: -vm-text; -fx-padding: 7 8 7 8; }

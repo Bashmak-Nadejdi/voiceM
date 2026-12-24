@@ -16,6 +16,7 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.KeyEvent;
@@ -23,14 +24,30 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.io.File;
+import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
 
 /** Builds the main window and keeps its parts in sync with the core. */
 final class MainWindow {
+
+    static final double WIDTH = 1180;
+    static final double HEIGHT = 780;
+
+    /** What the account menu asks the application to do. */
+    interface AccountActions {
+        void backup(Path target);
+
+        void restore(Path source);
+
+        void logout();
+    }
 
     private final VoiceModulatorCore core;
     private final Stage stage;
@@ -45,11 +62,17 @@ final class MainWindow {
     private final VoicePanel voicePanel;
     private final SoundboardPanel soundboardPanel;
     private static final javafx.css.PseudoClass ON = javafx.css.PseudoClass.getPseudoClass("on");
+    private final String username;
+    private final AccountActions account;
+    private final javafx.animation.AnimationTimer statusTimer;
+    private boolean disposed;
     private boolean refreshPending;
     private boolean updatingProfiles;
 
-    MainWindow(VoiceModulatorCore core, Stage stage) {
+    MainWindow(VoiceModulatorCore core, Stage stage, String username, AccountActions account) {
         this.core = core;
+        this.username = username;
+        this.account = account;
         this.stage = stage;
         this.presetPanel = new PresetPanel(core);
         this.voicePanel = new VoicePanel(core, this::setStatus);
@@ -72,20 +95,17 @@ final class MainWindow {
         BorderPane.setMargin(center, new Insets(0, 16, 0, 16));
         BorderPane.setMargin(soundboardPanel, new Insets(0, 20, 0, 0));
 
-        Scene scene = new Scene(root, 1180, 780);
+        Scene scene = new Scene(root, WIDTH, HEIGHT);
         scene.getStylesheets().add(Objects.requireNonNull(
                 MainWindow.class.getResource("/ui/app.css"), "ui/app.css missing").toExternalForm());
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::onKey);
 
-        stage.setTitle("Voice Modulator");
-        stage.setMinWidth(980);
-        stage.setMinHeight(600);
         stage.setScene(scene);
 
         statusReset.setOnFinished(e -> status.setText(core.audio().isVoiceChangerRunning()
                 ? "Изменение голоса включено" : "Готово"));
         // the dot in the status bar glows while the voice changer runs
-        new javafx.animation.AnimationTimer() {
+        statusTimer = new javafx.animation.AnimationTimer() {
             private boolean shown;
 
             @Override
@@ -96,7 +116,8 @@ final class MainWindow {
                     statusDot.pseudoClassStateChanged(ON, on);
                 }
             }
-        }.start();
+        };
+        statusTimer.start();
 
         // service events may come from any thread; coalesce them into one refresh on the FX thread
         core.events().addListener(new AppEventListener() {
@@ -118,8 +139,75 @@ final class MainWindow {
         refreshAll();
     }
 
-    void show() {
-        stage.show();
+    /** Stops everything that would keep using the core after logout. */
+    void dispose() {
+        disposed = true;
+        statusTimer.stop();
+        statusReset.stop();
+        voicePanel.dispose();
+    }
+
+    private MenuButton accountMenu() {
+        MenuItem report = new MenuItem("Отчёт по звукам…");
+        report.setOnAction(e -> Ui.attempt(stage, "Не удалось построить отчёт",
+                () -> new ReportDialog(stage, core).showAndWait()));
+        MenuItem backup = new MenuItem("Сохранить копию базы…");
+        backup.setOnAction(e -> saveBackup());
+        MenuItem restore = new MenuItem("Восстановить из копии…");
+        restore.setOnAction(e -> restoreBackup());
+        MenuItem logout = new MenuItem("Выйти из аккаунта");
+        logout.setOnAction(e -> {
+            if (canLeave()) {
+                account.logout();
+            }
+        });
+        MenuButton menu = new MenuButton(username, null, report, new SeparatorMenuItem(), backup, restore,
+                new SeparatorMenuItem(), logout);
+        menu.setId("account-menu");
+        menu.setMaxWidth(150);
+        menu.setTooltip(new javafx.scene.control.Tooltip("Аккаунт, отчёт и резервная копия"));
+        return menu;
+    }
+
+    /** A recording or a device switch in progress must finish first: it still uses the core. */
+    private boolean canLeave() {
+        if (discordBusy || voicePanel.isBusy()) {
+            setStatus("Дождитесь окончания записи или переключения и повторите");
+            return false;
+        }
+        return true;
+    }
+
+    static FileChooser backupChooser(String title) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(title);
+        chooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Копия Voice Modulator (*.vmbackup)", "*.vmbackup"),
+                new FileChooser.ExtensionFilter("Все файлы", "*.*"));
+        return chooser;
+    }
+
+    private void saveBackup() {
+        FileChooser chooser = backupChooser("Сохранить копию базы");
+        chooser.setInitialFileName("voice-modulator-" + LocalDate.now() + ".vmbackup");
+        File file = chooser.showSaveDialog(stage);
+        if (file != null) {
+            Ui.attempt(stage, "Не удалось сохранить копию", () -> {
+                account.backup(file.toPath());
+                setStatus("Копия сохранена: " + file.getName());
+            });
+        }
+    }
+
+    private void restoreBackup() {
+        if (!canLeave()) {
+            return;
+        }
+        File file = backupChooser("Восстановить из копии").showOpenDialog(stage);
+        if (file != null && Ui.confirm(stage, "Заменить все текущие данные данными из «" + file.getName()
+                + "»?\nТекущая база останется рядом как запасной файл. После этого нужно войти снова.")) {
+            Ui.attempt(stage, "Не удалось восстановить базу", () -> account.restore(file.toPath()));
+        }
     }
 
     private HBox topBar() {
@@ -133,7 +221,7 @@ final class MainWindow {
 
         profiles.setCellFactory(lv -> new ProfileCell());
         profiles.setButtonCell(new ProfileCell());
-        profiles.setPrefWidth(200);
+        profiles.setPrefWidth(160);
         profiles.valueProperty().addListener((obs, o, n) -> {
             if (!updatingProfiles && n != null && !n.isActive()) {
                 Ui.attempt(stage, "Не удалось переключить профиль", () -> core.profiles().switchProfile(n.getId()));
@@ -182,7 +270,8 @@ final class MainWindow {
 
         Label profileLabel = new Label("Профиль");
         profileLabel.getStyleClass().add("caption");
-        HBox bar = new HBox(10, title, voiceCount, spacer, discordMode, profileLabel, profiles, profileMenu, settings);
+        HBox bar = new HBox(10, title, voiceCount, spacer, discordMode, profileLabel, profiles, profileMenu, settings,
+                accountMenu());
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("top-bar");
         return bar;
@@ -308,6 +397,9 @@ final class MainWindow {
     }
 
     private void refreshAll() {
+        if (disposed) {
+            return;
+        }
         updatingProfiles = true;
         try {
             UserProfile active = core.profiles().getActiveProfile();

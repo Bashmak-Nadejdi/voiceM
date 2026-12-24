@@ -49,6 +49,7 @@ final class VoicePanel extends VBox {
     private volatile float inputPeak;
     private volatile float outputPeak;
     private boolean updating;
+    private final AnimationTimer meterTimer;
     private boolean busy;
     private VBox current;
     private final javafx.animation.FadeTransition voiceFade = new javafx.animation.FadeTransition(javafx.util.Duration.millis(260));
@@ -145,7 +146,7 @@ final class VoicePanel extends VBox {
             inputPeak = Math.max(inputPeak, in);
             outputPeak = Math.max(outputPeak, out);
         });
-        new AnimationTimer() {
+        meterTimer = new AnimationTimer() {
             private double shownIn;
             private double shownOut;
 
@@ -168,9 +169,19 @@ final class VoicePanel extends VBox {
                 }
                 wave.pseudoClassStateChanged(LIVE, running);
             }
-        }.start();
+        };
+        meterTimer.start();
 
         updatePower();
+    }
+
+    boolean isBusy() {
+        return busy || voiceCheck.isRecording();
+    }
+
+    void dispose() {
+        meterTimer.stop();
+        voiceCheck.dispose();
     }
 
     /** Re-reads the active preset and settings. */

@@ -129,13 +129,20 @@ final class Ui {
         return c == null ? "Все категории" : CATEGORY_NAMES.getOrDefault(c, c.getDisplayName());
     }
 
+    /** Text for the user: every violation on its own line, or the exception's message. */
+    static String messageOf(Throwable error) {
+        if (error instanceof com.voicemodulator.exception.ValidationException v && v.getViolations() != null) {
+            return String.join("\n", v.getViolations());
+        }
+        return error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
+    }
+
     /** Shows an error dialog with the exception's message. */
     static void showError(Window owner, String title, Throwable error) {
         Alert alert = style(new Alert(Alert.AlertType.ERROR), owner);
         alert.setTitle("Ошибка");
         alert.setHeaderText(title);
-        String msg = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
-        alert.setContentText(msg);
+        alert.setContentText(messageOf(error));
         alert.showAndWait();
     }
 

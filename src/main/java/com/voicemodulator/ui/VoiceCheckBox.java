@@ -39,6 +39,7 @@ final class VoiceCheckBox extends VBox {
     private final Label info = new Label();
 
     private volatile boolean stopRequested;
+    private final AnimationTimer progressTimer;
     private boolean recording;
     private long recordStartNanos;
     private Recording last;
@@ -91,7 +92,7 @@ final class VoiceCheckBox extends VBox {
 
         getChildren().addAll(title, hint, buttons, progressRow);
 
-        new AnimationTimer() {
+        progressTimer = new AnimationTimer() {
             @Override
             public void handle(long now) {
                 if (recording) {
@@ -100,8 +101,13 @@ final class VoiceCheckBox extends VBox {
                     info.setText(Ui.fmt("%.1f с", Math.min(secs, LENGTH.toSeconds())));
                 }
             }
-        }.start();
+        };
+        progressTimer.start();
         updateButtons();
+    }
+
+    void dispose() {
+        progressTimer.stop();
     }
 
     boolean isRecording() {
