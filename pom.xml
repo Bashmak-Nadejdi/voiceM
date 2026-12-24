@@ -6,11 +6,11 @@
 
     <groupId>com.voicemodulator</groupId>
     <artifactId>voice-modulator</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <packaging>jar</packaging>
 
-    <name>Voice Modulator Core</name>
-    <description>Backend/core logic of a desktop voice modulator: domain, persistence, services and audio engine.</description>
+    <name>Voice Modulator</name>
+    <description>Desktop voice modulator: live voice effects, presets and a soundboard with an encrypted local database.</description>
 
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
